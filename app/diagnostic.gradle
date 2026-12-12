@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'fr.chuppito.adawayroot'
+    compileSdk 34
+    ndkVersion '25.2.9519653'
+    defaultConfig {
+        applicationId 'fr.chuppito.adawayroot'
+        minSdk 29
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0-alpha.1'
+        buildConfigField 'String', 'ADAWAY_BASE', '"' + libs.versions.appName.get() + '"'
+    }
+    buildFeatures { buildConfig true }
+    flavorDimensions 'mode'
+    productFlavors { diagnostic { dimension 'mode' } }
+    sourceSets { main.setRoot('src/empty') }
+    externalNativeBuild { ndkBuild { path 'src/diagnostic/jni/Android.mk' } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packagingOptions { jniLibs { useLegacyPackaging = true } }
+}
+dependencies {
+    implementation project(':tcpdump')
+    implementation project(':webserver')
+    implementation libs.dnsjava
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## AdAway Root 0.1.0-alpha.1 · 2026-12-12
+
+- Base officielle AdAway 6.1.4 conservée dans Git. Variante de diagnostic indépendante, paquet `fr.chuppito.adawayroot`, Android 10 ou ultérieur.
+- Écran Diagnostic DNS, cinq domaines et un domaine facultatif, résultats A et AAAA, temps et erreurs. Lecture facultative de la vue de netd avec su. Copie et export texte.
+- Assemblage Gradle des vrais exécutables tcpdump et webserver avant la suppression des symboles. Ils ne sont jamais lancés par le diagnostic.
+- Le moteur de blocage, le VPN et les mises à jour d’APK d’origine ne sont pas inclus dans le point d’entrée de cette alpha. Aucun changement de Winwalk ou du système. Aucune exclusion opérationnelle.
+
+## Historique officiel AdAway
+
 ## [6.1.4] - 2024-10-27
 
 - Renew web server TLS certificate

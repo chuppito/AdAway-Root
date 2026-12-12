@@ -1,5 +1,25 @@
 # Exclusions root sur Pixel 8 Pro
 
+## Phase 4 · Sonde 0.1.0-alpha.1
+
+L’expérience décrite plus bas est implémentée dans le module app sur test. Validation physique en attente. L’écran Diagnostic DNS s’ouvre directement. Le manifeste minimal ne déclare ni démarrage automatique, ni moteur de modification du fichier hosts, ni VPN, ni mise à jour. La compilation utilise `app/diagnostic.gradle` et garde le code historique séparé. La tâche est `:app:assembleDiagnosticRelease`. Les binaires natifs de la base sont emballés pour vérification, seul dnsprobe est chargé.
+
+### Protocole reproductible
+
+1. Garder la protection officielle active, sans VPN. Noter le réseau, le DNS privé et la version de la liste. Lancer sans root puis avec lecture de netd si souhaité. Le shell reçoit une commande de lecture fixe. Une absence de droit ou plusieurs PID ne doivent pas être interprétés comme un fichier vide. Le chemin /proc/PID/root reflète une vue du système de fichiers et ne prouve pas qu’elle sert à chaque appel.
+2. Utiliser les cinq domaines proposés. example.org est un témoin présumé autorisé. Vérifier son absence des règles locales et ajouter au besoin un nom connu comme autorisé. Les domaines saisis sont transmis au résolveur configuré. Aucune requête HTTP, aucun chargement publicitaire. Les rapports peuvent contenir des IP privées.
+3. Pour chaque nom, comparer getaddrinfo natif par famille, InetAddress.getAllByName combiné, puis query et rawQuery A et AAAA. Les deux dernières API sont appelées avec les options par défaut puis NO_CACHE_LOOKUP et NO_CACHE_STORE. [Documentation DnsResolver](https://developer.android.com/reference/android/net/DnsResolver). Les caches en amont et le cache Java restent possibles. Le mode normal ne garantit pas une réponse en cache. Les durées incluent l’ordonnancement. La résolution peut réchauffer un cache sans modifier les paramètres.
+4. Répéter sur le même réseau, puis sur l’autre transport. Exporter le texte après chaque essai. Si le réseau par défaut change en cours de mesure, recommencer. Une rotation peut interrompre le test. Le délai par mesure est de dix secondes. Un appel natif trop long peut continuer après expiration. Une absence d’AAAA seule est fréquente et ne prouve aucun blocage.
+5. Une boucle locale ou une adresse nulle est un indice de blocage. Une IP différente peut être une redirection, un serveur de filtrage ou une synthèse DNS64. Comparer les règles et les témoins. Une résolution réussie ne valide ni le TLS ni les vidéos.
+
+### Ce qu’il resterait à démontrer
+
+Le choix du chemin DNS appartient à l’appelant. Les options de DnsResolver ne s’appliquent qu’à la requête émise. Lier le processus de la sonde à un réseau ne change rien aux appels d’un autre UID. Une politique de domaine peut refuser une demande sans fournir de réponse alternative à la consultation de hosts. Un proxy DNS sur loopback n’est pas invoqué lorsqu’une réponse locale existe. Changer les adresses DNS du réseau modifierait la configuration partagée sans régler ce cas.
+
+Un relais privé devrait reproduire les autorisations du client, son contexte réseau et les politiques de DNS privé, traiter tous les chemins de résolution et être démontable sans répercussion sur les autres processus. Aucun mécanisme standard de KernelSU-Next ou de BindHosts étudié ne garantit ces propriétés. Une réécriture après résolution ne peut pas retrouver de façon fiable le nom d’origine lorsque plusieurs milliers de noms aboutissent à 127.0.0.1. Conserver SELinux et les composants système intacts.
+
+Avant de proposer une interface, il faudrait mesurer simultanément un client tiers intact et deux clients protégés, vérifier les UID réels, la suppression de l’exception et le redémarrage. Même une différence systématique entre rawQuery et getaddrinfo dans ce rapport ne valide aucune de ces conditions. Aucune modification expérimentale du téléphone n’est autorisée par le lancement de la sonde.
+
 ## Décision de phase 3
 
 **Aucune exclusion fonctionnelle démontrée.** Conserver AdAway comme unique gestionnaire actif. La piste retenue pour une future expérience est de comparer deux chemins de résolution depuis une application témoin. Cette expérience exige un accord préalable. Elle ne débloquera pas Winwalk. Aucune interface d’exclusion root ne doit être activée sur cette seule base.

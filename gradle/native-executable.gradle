@@ -1,0 +1,22 @@
+// AGP 8.7 merges placeholder shared libraries before the old Copy task runs.
+// Replace them at the merge boundary, before any consumer or symbol stripping.
+['Release', 'Debug'].each { variant ->
+    tasks.matching { it.name == "merge${variant}NativeLibs" }.configureEach {
+        dependsOn "externalNativeBuild${variant}"
+        def binaries = fileTree("${buildDir}/intermediates/cxx/${variant}") {
+            include "*/obj/local/*/${project.name}"
+        }
+        inputs.files(binaries)
+        doLast {
+            def placeholders = outputs.files.asFileTree.matching { include "**/lib${project.name}_exec.so" }
+            if (!placeholders.files) throw new GradleException("Missing native placeholders")
+            placeholders.each { dest ->
+                def abi = dest.parentFile.name
+                def binary = binaries.matching { include "**/${abi}/${project.name}" }.singleFile
+                if (binary.length() < 10000) throw new GradleException("Invalid executable: $binary")
+                java.nio.file.Files.copy(binary.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                logger.lifecycle("Packaged ${abi}/${project.name} (${binary.length()} bytes)")
+            }
+        }
+    }
+}
