@@ -1,5 +1,12 @@
 # Changelog
 
+## AdAway Root 0.1.0-alpha.3 · 2026-12-12
+
+- Menu Exclusions ROOT, inventaire local du profil, recherche, icônes, choix persistants, filtre, contrôle des UID et du réseau, journal copiable et exportable.
+- Distinction entre choix et preuve. Le contrôle temporaire est inactif au démarrage. Aucun module système et aucune exclusion DNS appliquée aux applications tierces.
+- Laboratoire séparé avec deux APK clients, deux UID, processus secondaires et test Android de routage HTTP limité à une destination locale. Le laboratoire est absent de la livraison.
+- Conservation des mesures DNS, de la comparaison TLS et du contrôle libsu.
+
 ## AdAway Root 0.1.0-alpha.2 · 2026-12-12
 
 - Vérification explicite de l’accès root via libsu 6.0.0, détection indicative de KernelSU, Zygisk Next et BindHosts, lecture conditionnelle de la vue de netd avec empreinte et distinction IPv4/IPv6.

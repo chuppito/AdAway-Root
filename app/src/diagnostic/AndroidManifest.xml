@@ -1,11 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <queries><package android:name="fr.chuppito.adawayroot.control"/></queries>
     <uses-permission android:name="fr.chuppito.adawayroot.permission.WITNESS"/>
     <application android:allowBackup="false" android:label="AdAway Root" android:icon="@drawable/probe"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <service android:name=".WitnessService" android:process=":temoin" android:exported="false"/>
+        <activity android:name=".ExclusionsActivity" android:exported="false"/>
         <activity android:name=".DiagnosticActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

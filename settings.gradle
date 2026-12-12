@@ -2,3 +2,5 @@ include ':app', ':sentrystub', ':tcpdump', ':webserver'
 
 // Keep the upstream app source tree intact. Only the diagnostic entry point ships on test.
 project(':app').buildFileName = 'diagnostic.gradle'
+// Explicit opt-in. The lab tests are never included in the delivered APK.
+if (gradle.startParameter.projectProperties.containsKey('withWitnesses')) include ':lab'

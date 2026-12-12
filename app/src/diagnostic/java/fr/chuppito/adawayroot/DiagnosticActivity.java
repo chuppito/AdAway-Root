@@ -42,6 +42,7 @@ public final class DiagnosticActivity extends Activity {
         panel.setBackgroundColor(0xfff5f9fa);
         scroll.addView(panel);setContentView(scroll);
         text(panel,"ADAWAY ROOT   /   "+BuildConfig.VERSION_NAME,13,teal).setTypeface(Typeface.DEFAULT_BOLD);
+        button(panel,"Exclusions ROOT",v->startActivity(new Intent(this,ExclusionsActivity.class)));
         text(panel,"Diagnostic DNS",30,navy).setTypeface(Typeface.DEFAULT_BOLD);
         text(panel,"Base AdAway "+BuildConfig.ADAWAY_BASE+" · Blocage inactif dans cette application",15,navy);
         text(panel,"Les requêtes utilisent le réseau actuel. Laissez AdAway officiel actif. Aucun réglage ne sera modifié.",15,navy);

@@ -1,0 +1,22 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'fr.chuppito.lab'
+    compileSdk 34
+    ndkVersion '25.2.9519653'
+    defaultConfig {
+        applicationId 'fr.chuppito.lab'
+        minSdk 29
+        targetSdk 34
+        testInstrumentationRunner 'fr.chuppito.lab.RoutingTest'
+    }
+    flavorDimensions 'witness'
+    productFlavors {
+        first { dimension 'witness'; applicationIdSuffix '.first' }
+        second { dimension 'witness'; applicationIdSuffix '.second' }
+    }
+    externalNativeBuild { ndkBuild { path 'src/main/jni/Android.mk' } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

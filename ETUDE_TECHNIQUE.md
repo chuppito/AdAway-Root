@@ -1,5 +1,52 @@
 # Exclusions root sur Pixel 8 Pro
 
+## Alpha.3 · Séparer la sélection, la connexion et la résolution
+
+### Point de départ réel
+
+Le propriétaire a validé libsu sur le Pixel avec KernelSU 3.4.1 et /system/bin/su. Les deux PID de l’alpha.2 avaient le même UID. Sur le réseau mobile, le témoin standard a obtenu 127.0.0.1 avant et après le succès TLS 1.3 du client direct. Les deux empreintes du fichier vu par netd étaient identiques. Les trois publicitaires n’avaient qu’une ligne IPv4 chacun. Cela confirme l’explication par famille d’adresses ci-dessous. La résolution alternative avait aussi fonctionné en Wi-Fi. Ces mesures sur deux transports ne testent pas une bascule pendant une requête.
+
+### Comparaison et décision
+
+| Option | Critère de choix | Décision |
+|---|---|---|
+| Résolution explicite dans le client | Fonctionne sur le Pixel, exige un appel volontaire | Conservée pour le diagnostic |
+| Routage HTTP au niveau du processus de test | Réversible, limité aux APK témoins signés. Les deux clients sont identiques du début à la fin de l’essai | Expérience de laboratoire pour dissocier accès au serveur et résultat DNS |
+| Filtrage par UID de paquets DNS, DNS local | Une réponse hosts peut précéder tout paquet. Un intermédiaire peut perdre l’UID initial | Insuffisant |
+| Module Zygisk Next | Pourrait observer un processus à sa spécialisation. Aucun point unique confirmé pour les caches Java, Bionic, les piles autonomes et les services délégués | Non retenu pour le déploiement |
+| Modification du service de résolution | Permettrait théoriquement d’agir plus tôt. Incompatible avec les contraintes sur netd | Exclue |
+
+La [FAQ Zygisk Next](https://github.com/Dr-TSNG/ZygiskNext/wiki/Basics-%26-FAQ) relie notamment le profil de démontage KernelSU à la liste d’exclusion. Le fait que le client voie un fichier différent ne dit pas si un module reçoit les événements de spécialisation. L’émulateur Android 17 disponible ne contient ni KernelSU-Next, ni Zygisk Next, ni BindHosts. Le chargement sélectif, la politique « seulement unmount » et la version exacte du Pixel restent non vérifiés. Aucun paquet système à installer. Aucune modification du téléphone ou des règles d’intégrité.
+
+### Protocole reproductible du laboratoire
+
+Le module Gradle lab est absent du graphe de livraison par défaut. Avec -PwithWitnesses, les tâches :lab:assembleFirstDebug, :lab:assembleSecondDebug et :lab:assembleFirstDebugAndroidTest créent les deux clients et l’APK de test séparé. Les clients utilisent InetAddress, getaddrinfo via JNI et HttpURLConnection, sans DnsResolver. Chaque application possède une activité et un service :worker. Conserver les mêmes APK clients entre les trois phases.
+
+La cible est localhost, port 38764 sans écoute, sur l’émulateur jetable. Le nom de boucle locale est un témoin déterministe, pas une règle HaGeZi. Le serveur du Dell, limité à la boucle locale sur le port 38765, accepte uniquement une requête fixe et renvoie un identifiant aléatoire par essai. Il ne relaie aucune requête Internet. Le [test Android](lab/src/androidTest/java/fr/chuppito/lab/RoutingTest.java) cible le seul premier paquet de laboratoire. Il utilise [ProxySelector](https://developer.android.com/reference/java/net/ProxySelector) pour cette destination dans le processus principal, restaure le sélecteur précédent et se termine. La [plateforme de test](https://developer.android.com/reference/android/app/Instrumentation) ne confère aucun droit sur un APK tiers de production.
+
+Comparer les traces simultanées des deux UID et des processus secondaires, avant, pendant et après l’essai. Un HTTP 200 ne vaut que pour la connexion si le corps est identique à l’identifiant émis côté Dell. Le critère DNS exigerait en plus que les API de résolution ordinaires du client sélectionné retournent une adresse différente, que le témoin conserve la réponse locale et que les contrôles reviennent à leur état initial. Ni un proxy HTTP ni un bouton de sélection ne démontrent ce critère.
+
+### Résultats Android 17 x86_64 · 12 décembre 2026
+
+Essai sur un AVD éphémère, sans AdAway, BindHosts ou Zygisk. Le script [run-emulator.ps1](lab/run-emulator.ps1) suppose le SDK Windows et l’AVD Medium_Phone_API_37.0. Il s’utilise après la compilation des trois APK de laboratoire. Les empreintes des deux clients sont restées identiques entre les essais. Au premier essai, le sélecteur attendait un chemin complet. Android lui transmet ici uniquement http://localhost:38764/ et la sélection a échoué. En limitant la décision au schéma, au nom et au port, tout en vérifiant le chemin sur le serveur, on obtient les réponses suivantes.
+
+| Processus | Avant | Pendant | Après |
+|---|---:|---:|---:|
+| Premier, UID 10235 | 0/6 | 12/12 | 0/5 |
+| Premier, :worker | 0/6 | 0/12 | 0/5 |
+| Second, UID 10236 | 0/8 | 0/12 | 0/7 |
+| Second, :worker | 0/8 | 0/12 | 0/7 |
+
+Les valeurs sont des réponses HTTP 200 avec la valeur unique du serveur sur le nombre de mesures effectivement enregistrées. Les fenêtres avant et après sont plus courtes. Le processus principal du premier UID et celui du second étaient actifs simultanément. Java et getaddrinfo A ont conservé 127.0.0.1 sur les 100 mesures. La recherche native IPv6 de localhost renvoie EAI 7 dans cette configuration. Le retour après retrait a été testé en relançant les processus hors instrumentation. Les requêtes répétées ne permettent pas de mesurer séparément les caches ni de prouver leur invalidation. Pas de test mobile ou de transition Wi-Fi/mobile.
+
+**Conclusion négative pour le DNS.** Le test isole une décision HTTP dans un seul processus, même à UID égal. Il ne rend pas le changement transparent pour une socket native, le processus secondaire, un client qui ignore le sélecteur ou un nom résolu au préalable. Pas de transposition à Winwalk, à TLS avec ce relais ou aux SDK publicitaires. La voie ne sera pas activée comme moteur root.
+
+### Portée de l’APK du catalogue
+
+Le menu Exclusions ROOT affiche les paquets visibles du profil courant, hors AdAway Root. La permission QUERY_ALL_PACKAGES sert à cet inventaire local. Les noms de paquets sélectionnés sont conservés dans les préférences privées. Leur UID est relu à chaque inventaire, les UID partagés sont signalés et les paquets absents peuvent être retirés. Une future politique réelle devrait aussi vérifier la signature après réinstallation et distinguer profils et processus isolés.
+
+Le bouton active uniquement le contrôle des UID et l’observation du réseau par défaut au premier plan. La sortie de l’écran arrête ce contrôle. Aucun changement de routage. La compatibilité root est testée seulement sur demande. Le journal de session conserve au maximum 100 événements. L’export manuel peut contenir des noms de paquets, des UID et les informations du shell. L’export DNS et TLS reste accessible depuis l’écran initial.
+
 ## Phase 4.2 · AdAway Root 0.1.0-alpha.2
 
 ### Résultats Pixel communiqués par le propriétaire
