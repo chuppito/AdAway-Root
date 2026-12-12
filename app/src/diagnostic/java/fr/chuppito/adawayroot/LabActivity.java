@@ -22,7 +22,7 @@ public final class LabActivity extends Activity {
         "grep -qx 'id=adaway_lab_presence' module.prop && grep -Fxq 'version=0.1.0-alpha.4' module.prop && "+
         "test \"$(sha256sum zygisk/arm64-v8a.so | cut -d' ' -f1)\" = d475fb1c43da29ce8ce9bec3e1f3d45362bed4f6611e3a42a3dbd5b883f57d1c || exit 3\n"+
         "test ! -e disable && test ! -e remove && test -f session && test ! -L session || exit 4\n"+
-        "head -c 25 session && logcat -d -b main -v epoch -t 3000 -s AwrLab4:I LabDNS:I";
+        "head -c 25 session && logcat -d -b main -v epoch -s AwrLab4:I LabDNS:I";
     final ExecutorService executor=Executors.newSingleThreadExecutor();
     TextView output;
     boolean busy;
