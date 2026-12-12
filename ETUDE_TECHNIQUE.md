@@ -1,5 +1,48 @@
 # Exclusions root sur Pixel 8 Pro
 
+## Phase 4.2 · AdAway Root 0.1.0-alpha.2
+
+### Résultats Pixel communiqués par le propriétaire
+
+Trois séries avec l’alpha.1, Android 17 sur Wi-Fi sans VPN ni DNS privé, AdAway officiel et HaGeZi Pro actifs, BindHosts en mode 6. La sonde voit deux lignes. Pour d.applovin.com, ms.applovin.com et pagead2.googlesyndication.com, getaddrinfo A et InetAddress renvoient 127.0.0.1. getaddrinfo AAAA renvoie une IPv6 publique. query et rawQuery donnent des A et AAAA publiques, RCODE 0, avec et sans cache local. Les deux contrôles répondent normalement. Les adresses évoluent avec les CDN. Aucun domaine ni UID n’est ajouté à une liste d’exclusion par cette observation.
+
+### Pourquoi IPv6 passe
+
+[RootModel.writeHosts](app/src/main/java/org/adaway/model/root/RootModel.java#L221-L240) écrit pour les noms bloqués une IPv4 et une deuxième ligne seulement si enableIpv6 est actif. Une redirection explicite ne produit que son adresse. [La valeur initiale est false](app/src/main/res/values/preferences.xml). Le fichier final peut être différent en présence d’une autre source ou d’un autre gestionnaire.
+
+Dans [Android 17, _gethtent](https://android.googlesource.com/platform/packages/modules/DnsResolver/+/0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f/getaddrinfo.cpp#1519), la ligne est convertie avec les contraintes de famille de l’appelant. Une adresse 127.0.0.1 ne satisfait pas AF_INET6 sans mappage. Si aucune entrée compatible n’est trouvée, la requête AAAA continue en DNS. Avec AF_UNSPEC, une seule entrée IPv4 peut suffire à satisfaire la recherche locale, ce qui explique aussi la différence possible avec InetAddress. Le cache Java peut prolonger un résultat. Ce comportement est normal par famille. Pour attribuer le cas particulier au contenu du fichier, vérifier que les lignes IPv6 sont effectivement absentes dans la vue de netd. Si elles sont présentes, comparer noms exacts, dates, processus résolveur et espace de montage avant de conclure. Une AAAA publique ne prouve pas une connexion IPv6. Aucun réglage IPv6 n’est changé.
+
+### Autorisation et lecture
+
+L’erreur ENOENT lors du lancement de su précède toute lecture du fichier. Elle ne permet pas de trancher entre indisponibilité, espace de montage et profil. [AdAway officiel](app/src/main/java/org/adaway/ui/welcome/WelcomeMethodFragment.java#L64-L72) consulte le shell libsu et le droit accordé. Ici [RootCheck](app/src/diagnostic/java/fr/chuppito/adawayroot/RootCheck.java) utilise la même bibliothèque 6.0.0 avec une session neuve, confirme isRoot et id -u, puis exige un PID netd unique. Le test du PATH est indicatif, même en cas de réponse négative. Les lectures échouent explicitement si le profil ou SELinux les interdit. Les empreintes SHA-256 avant et après lecture couvrent les octets du fichier, sans prouver son invariance à chaque instant.
+
+Dans le gestionnaire [KernelSU-Next](https://github.com/KernelSU-Next/KernelSU-Next), contrôler le paquet fr.chuppito.adawayroot dans le bon utilisateur. L’autorisation d’org.adaway ne se transmet pas. La sonde ne peut pas lire la décision interne du gestionnaire. Aucun droit n’est demandé au démarrage. Le bouton dédié sollicite le shell même si la case est décochée. Les lectures facultatives des autres essais utilisent cette case. Aucune commande ne reçoit de domaine utilisateur. Les métadonnées des modules sont des indices d’installation, sans preuve de leur chargement.
+
+### Témoins et limites de la preuve
+
+- L’APK du catalogue lance son propre service privé :temoin sur demande. Ce processus garde getaddrinfo. Le processus de l’interface utilise explicitement DnsResolver.query A sans cache local. Deux PID, un UID. Le service reste lié pendant l’essai. Le témoin relève A, AAAA et le contrôle avant et après la connexion. Les mesures sont horodatées sur la même horloge monotone. Le premier relevé est demandé en parallèle de query. Le contrôle n’est pas contraint à contacter la boucle locale.
+- Le laboratoire peut compiler :app:assembleControlDebug et :app:assembleDiagnosticDebug et installer le contrôle en premier sur un émulateur jetable. Le service externe n'accepte que la permission de signature, et le client vérifie la signature. Ce second paquet est réservé à cet essai à deux UID. Il ne fait pas partie de la livraison Pixel. Le témoin et le client sont coopératifs dans les deux cas.
+- Le client refuse un VPN déclaré sur le réseau par défaut, vérifie le réseau entre les étapes et ouvre un socket lié à ce réseau vers une IPv4 candidate de d.applovin.com. TLS vérifie le certificat pour ce nom. Aucune requête HTTP, vidéo ou opération de récompense. L’hôte distant peut voir l’IP et le nom demandé. Une erreur TLS, un changement de réseau ou un témoin non bloqué interdit de conclure à l’écart attendu. La continuité de la protection officielle doit être contrôlée séparément, ainsi que l’absence de VPN hors du réseau observé.
+- Le rapport cumulatif peut être copié ou exporté. Il conserve les essais de la session et est réinitialisé au lancement d’un nouvel essai s’il dépasse 100 000 caractères. Aucune règle persistante ni injection système.
+
+### Zygisk Next et choix d’architecture
+
+L’[API de spécialisation](https://github.com/topjohnwu/zygisk-module-sample/blob/master/module/jni/zygisk.hpp) fournit des informations de processus, dont UID et nom. Elle ne propose pas de choix DNS universel. Le [module zygisksu](https://github.com/Dr-TSNG/ZygiskNext/blob/main/module.yaml) et sa [FAQ](https://github.com/Dr-TSNG/ZygiskNext/wiki/Basics-%26-FAQ) distinguent l’implémentation root et sa liste d’exclusion. Le mode « seulement unmount » suggère une action sur les montages. Il ne fournit aucune preuve que les callbacks du module envisagé s’exécuteront sur la version 1.5.2-864. Une vue hosts à deux lignes ne répond pas à cette question. Seule une future mesure de présence, sans modification de résolution, dans un processus témoin et avec cette politique exacte pourrait lever ce doute. Aucun module installé ni politique changée.
+
+| Chemin étudié | Difficulté pour un tiers intact |
+|---|---|
+| Java InetAddress | Cache positif et négatif avant résolution, connexions déjà ouvertes, chemins natifs indépendants. Une modification côté Java ne couvre pas les bibliothèques C. |
+| Bionic getaddrinfo, android_getaddrinfofornetwork, gethostbyname | Les signatures, contraintes de famille, réseau explicitement sélectionné, ordre des adresses, codes EAI, durée de vie des structures et DNS64 doivent être conservés. Une substitution unique ne couvre ni les requêtes brutes ni un cache déjà rempli. |
+| WebView, Cronet et bibliothèques | [Chromium](https://chromium.googlesource.com/chromium/src/net/+/refs/heads/main/dns/README.md) peut employer son propre cache et plusieurs résolveurs. Un processus isolé ou un service partagé peut avoir un autre UID. Un appel délégué ne peut être attribué au seul nom de processus. |
+| API DnsResolver asynchrone ou relais natif | Utilisable dans un client coopératif. Une adaptation synchrone depuis un thread réseau pourrait créer attente circulaire et récursion. Un relais externe change l’identité réseau et doit préserver restrictions, DNS privé, délais et annulation. Aucun relais activé. |
+| Zygisk complémentaire | Risque de panne du démarrage, chargement incertain sur la liste, couverture partielle, fragilité après mise à jour. UID partagé, secondaire non vérifié ou changement d’utilisateur impliquent de conserver le chemin normal. Un passage Wi-Fi/mobile doit invalider le réseau et les caches associés. |
+
+Décision : conserver uniquement le prototype coopératif. Ni la voie Zygisk ni un relais local ne sont validés pour une application tierce. Les alternatives réseau et le point de décision dans le résolveur sont comparés plus bas. Aucun menu d’exclusion tant que le test simultané sur des clients intacts, le retrait et la restauration ne sont pas prouvés.
+
+### Retrait et récupération
+
+Pour cette alpha, fermer l’application suffit à interrompre les essais. Révoquer son autorisation dans KernelSU-Next et désinstaller uniquement AdAway Root si souhaité. Aucun composant de démarrage à retirer. Pour tout futur module, avant autorisation et installation manuelle, valider la méthode de mode sans échec propre au gestionnaire installé, sauvegarder les profils et préparer une récupération hors du système démarré. Au premier incident de démarrage, utiliser ce mode de secours pour empêcher le chargement des modules, désactiver le seul complément expérimental, redémarrer, puis le retirer depuis le gestionnaire et contrôler la configuration initiale. En l’absence de méthode de récupération vérifiée pour la version exacte, ne pas installer. Aucune procédure de flash incluse.
+
 ## Phase 4 · Sonde 0.1.0-alpha.1
 
 L’expérience décrite plus bas est implémentée dans le module app sur test. Validation physique en attente. L’écran Diagnostic DNS s’ouvre directement. Le manifeste minimal ne déclare ni démarrage automatique, ni moteur de modification du fichier hosts, ni VPN, ni mise à jour. La compilation utilise `app/diagnostic.gradle` et garde le code historique séparé. La tâche est `:app:assembleDiagnosticRelease`. Les binaires natifs de la base sont emballés pour vérification, seul dnsprobe est chargé.

@@ -15,7 +15,7 @@ public final class DiagnosticActivity extends Activity {
     final ExecutorService worker=Executors.newSingleThreadExecutor();
     TextView report,status;
     EditText domain;
-    Button start,copy,export;
+    Button start,copy,export,check,compare;
     CheckBox root;
     Future<?> task;
     String pending;
@@ -53,10 +53,13 @@ public final class DiagnosticActivity extends Activity {
         root=new CheckBox(this);
         root.setText("Lire aussi le fichier hosts de netd (accès root)");
         panel.addView(root);
-        start=button(panel,"Lancer le diagnostic complet",v->launch());
+        check=button(panel,"Vérifier les droits root et la compatibilité",v->launch(1));
+        start=button(panel,"Lancer le diagnostic complet",v->launch(0));
         start.setBackgroundTintList(android.content.res.ColorStateList.valueOf(teal));
         start.setTextColor(Color.WHITE);
         status=text(panel,"5 domaines · 55 mesures · IPv4 et IPv6",15,teal);
+        text(panel,"Exclusion système désactivée · aucun module chargé par cette application. Test volontaire entre deux processus avec connexion TLS à d.applovin.com, sans requête HTTP.",14,navy);
+        compare=button(panel,"Comparer les témoins DNS et TLS",v->launch(2));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         copy=button(panel,"Copier le rapport complet",v->{
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Diagnostic DNS",report.getText().toString()));
@@ -80,26 +83,34 @@ public final class DiagnosticActivity extends Activity {
     }
     void ready(){
         start.setEnabled(true);domain.setEnabled(true);root.setEnabled(true);
+        check.setEnabled(true);compare.setEnabled(true);
         copy.setEnabled(report.length()>0);export.setEnabled(report.length()>0);
     }
     void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_SHORT).show();}
-    void launch(){
-        String s=domain.getText().toString().trim();
+    void launch(int action){
+        String s=action==0?domain.getText().toString().trim():"";
         String extra;
         try{extra=s.isEmpty()?"":Probe.domain(s);}
         catch(IllegalArgumentException e){domain.setError("Saisissez un nom comme example.org, sans URL");return;}
         boolean withRoot=root.isChecked();
         start.setEnabled(false);copy.setEnabled(false);export.setEnabled(false);
-        domain.setEnabled(false);root.setEnabled(false);report.setText("");
-        status.setText("Lecture des fichiers hosts…");
+        domain.setEnabled(false);root.setEnabled(false);
+        check.setEnabled(false);compare.setEnabled(false);
+        if(report.length()>100000)report.setText("");
+        report.append("\nAdAway Root "+BuildConfig.VERSION_NAME+" · "+new java.util.Date()+
+                "\nExclusion système désactivée · aucun relais · chargement Zygisk par processus non vérifié\n");
+        status.setText(action==1?"Vérification root…":action==2?"Comparaison DNS et TLS…":"Lecture des fichiers hosts…");
         task=worker.submit(()->{
             String result="Diagnostic terminé";
             try{
-                new Probe(getApplicationContext(),line->runOnUiThread(()->{
+                java.util.function.Consumer<String> log=line->runOnUiThread(()->{
                     if(isDestroyed()) return;
                     if(line.startsWith("\n◆ "))status.setText("Test de "+line.substring(3));
                     report.append(line+"\n\n");
-                })).run(extra,withRoot);
+                });
+                if(action==1) log.accept(RootCheck.inspect(java.util.Collections.emptySet()));
+                else if(action==2)new Comparison(getApplicationContext(),log).run(withRoot);
+                else new Probe(getApplicationContext(),log).run(extra,withRoot);
             }catch(Exception|LinkageError e){result="Interrompu · "+e;}
             String end=result;
             runOnUiThread(()->{if(!isDestroyed()){status.setText(end);report.append(end+"\n");ready();}});

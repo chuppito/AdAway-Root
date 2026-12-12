@@ -1,5 +1,11 @@
 # Changelog
 
+## AdAway Root 0.1.0-alpha.2 · 2026-12-12
+
+- Vérification explicite de l’accès root via libsu 6.0.0, détection indicative de KernelSU, Zygisk Next et BindHosts, lecture conditionnelle de la vue de netd avec empreinte et distinction IPv4/IPv6.
+- Comparaison volontaire de deux processus, connexion TLS authentifiée à d.applovin.com sans HTTP et contrôle du réseau. Variante de laboratoire à deux UID réservée à l’émulateur.
+- Rapport cumulatif copiable et exportable. Diagnostic DNS initial conservé. Aucune exclusion transparente ni installation de module.
+
 ## AdAway Root 0.1.0-alpha.1 · 2026-12-12
 
 - Base officielle AdAway 6.1.4 conservée dans Git. Variante de diagnostic indépendante, paquet `fr.chuppito.adawayroot`, Android 10 ou ultérieur.

@@ -82,17 +82,8 @@ final class Probe {
         finally {f.cancel(true);}
     }
     static String hosts(Set<String> names,boolean root) throws Exception {
-        java.lang.Process p=null;
-        ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();
-        try {
-            InputStream stream;
-            if(root){
-                p=new ProcessBuilder("su","-c","set -- $(pidof netd); [ $# = 1 ] || exit 2; exec cat /proc/$1/root/system/etc/hosts")
-                    .redirectErrorStream(true).start();
-                java.lang.Process child=p;
-                timer.schedule(()->child.destroyForcibly(),30,TimeUnit.SECONDS);
-                stream=p.getInputStream();
-            } else stream=new FileInputStream("/system/etc/hosts");
+        if(root) return RootCheck.inspect(names);
+        InputStream stream=new FileInputStream("/system/etc/hosts");
             int count=0;
             Map<String,Set<String>> hits=new LinkedHashMap<>();
             try(BufferedReader r=new BufferedReader(new InputStreamReader(stream),65536)){
@@ -110,14 +101,10 @@ final class Probe {
                     }
                 }
             }
-            if(p!=null && p.waitFor()!=0) throw new IOException("su/netd · code "+p.exitValue());
+
             StringBuilder result=new StringBuilder(count+" lignes");
             for(String name:names) result.append("\n").append(name).append(" → ").append(hits.containsKey(name)?hits.get(name):"absent");
             return result.toString();
-        } finally {
-            if(p!=null) p.destroyForcibly();
-            timer.shutdownNow();
-        }
     }
     static String classify(List<InetAddress> addresses){
         Set<String> ips=new LinkedHashSet<>();
