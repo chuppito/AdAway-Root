@@ -54,4 +54,6 @@ LOCAL_MODULE_TAGS := eng
 
 LOCAL_MODULE := tcpdump
 
+# Pass the object list in a response file on long Windows CI checkout paths.
+LOCAL_SHORT_COMMANDS := true
 include $(BUILD_EXECUTABLE)
