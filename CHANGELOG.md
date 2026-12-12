@@ -1,5 +1,11 @@
 # Changelog
 
+## AdAway Root 0.1.0-alpha.4 · 2026-12-12
+
+- Module ARM64 séparé de présence Zygisk, limité à deux APK témoins connus et leurs processus secondaires. Aucune modification DNS. Session manuelle de dix minutes, inactive par défaut.
+- Laboratoire Zygisk dans l’APK signé. Contrôle des empreintes et UID, lancement explicite, lecture libsu et rapprochement des PID. Export du compte rendu par partage Android.
+- Aucun état d’exclusion validé. La sélection des applications reste isolée du module. Voir la procédure et les limites dans ETUDE_TECHNIQUE.md.
+
 ## AdAway Root 0.1.0-alpha.3 · 2026-12-12
 
 - Menu Exclusions ROOT, inventaire local du profil, recherche, icônes, choix persistants, filtre, contrôle des UID et du réseau, journal copiable et exportable.

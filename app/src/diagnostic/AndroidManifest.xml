@@ -7,6 +7,7 @@
     <application android:allowBackup="false" android:label="AdAway Root" android:icon="@drawable/probe"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <service android:name=".WitnessService" android:process=":temoin" android:exported="false"/>
+        <activity android:name=".LabActivity" android:exported="false"/>
         <activity android:name=".ExclusionsActivity" android:exported="false"/>
         <activity android:name=".DiagnosticActivity" android:exported="true">
             <intent-filter>

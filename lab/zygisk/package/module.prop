@@ -1,0 +1,6 @@
+id=adaway_lab_presence
+name=AdAway Root - Lab Presence (ARM64)
+version=0.1.0-alpha.4
+versionCode=4
+author=chuppito
+description=Two fixed lab packages only. No DNS changes. Manual Action cycles calibration, A only, off. Ten minutes per session.
